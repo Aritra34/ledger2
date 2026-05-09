@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LEDGER — Freelance Savings Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Roboto', sans-serif;
+    background: #ede9df;
+    min-height: 100vh;
+    padding-bottom: 48px;
+  }
+
+  /* TOP BAR */
+  #topbar {
+    background: #1a1a1a;
+    border-bottom: 3px solid #1a1a1a;
+    padding: 18px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  #topbar h1 {
+    font-weight: 900;
+    font-size: 22px;
+    color: #f5f0e8;
+    letter-spacing: 1px;
+  }
+  #topbar .subtitle {
+    font-size: 11px;
+    color: #888;
+    letter-spacing: 3px;
+    margin-top: 2px;
+  }
+  #target-display {
+    text-align: right;
+    cursor: pointer;
+  }
+  #target-display .label {
+    font-size: 11px;
+    color: #888;
+    letter-spacing: 2px;
+  }
+  #target-display .value {
+    font-weight: 700;
+    font-size: 18px;
+    color: #f5f0e8;
+  }
+  #target-display .value span { font-size: 12px; color: #888; }
+  #target-edit { display: none; align-items: center; gap: 8px; }
+  #target-edit input {
+    font-family: 'Roboto', sans-serif;
+    font-size: 14px;
+    padding: 6px 8px;
+    background: #2a2a2a;
+    color: #f5f0e8;
+    border: 2px solid #888;
+    width: 120px;
+  }
+
+  /* SYNC BAR */
+  #syncbar {
+    background: #2a2a2a;
+    color: #888;
+    font-size: 10px;
+    letter-spacing: 2px;
+    padding: 5px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  #syncbar .sync-actions { display: flex; gap: 10px; }
+
+  /* BUTTONS */
+  .btn {
+    font-family: 'Roboto', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 6px 12px;
+    background: #1a1a1a;
+    color: #f5f0e8;
+    border: 2px solid #1a1a1a;
+    cursor: pointer;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn.inv {
+    background: #f5f0e8;
+    color: #1a1a1a;
+  }
+  .btn.ghost {
+    background: transparent;
+    color: #888;
+    border-color: #555;
+  }
+  .btn.sm {
+    font-size: 11px;
+    padding: 3px 8px;
+    letter-spacing: 0;
+  }
+  .btn.full { width: 100%; text-align: center; letter-spacing: 2px; }
+  .btn-del {
+    font-family: 'Roboto', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 2px 7px;
+    background: none;
+    border: 1px solid #1a1a1a;
+    cursor: pointer;
+  }
+  .btn-del:hover { background: #1a1a1a; color: #f5f0e8; }
+  .syncbtn {
+    font-family: 'Roboto', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 3px 10px;
+    background: #333;
+    color: #ccc;
+    border: 1px solid #555;
+    cursor: pointer;
+  }
+  .syncbtn:hover { background: #444; }
+
+  /* MAIN GRID */
+  #main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 28px 28px 0;
+    gap: 0;
+  }
+
+  /* PANE */
+  .pane {
+    padding: 24px 22px;
+    border: 3px solid #1a1a1a;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-height: 600px;
+  }
+  .pane-a { background: #f5f0e8; }
+  .pane-b { background: #e8edf5; border-left: none; }
+
+  /* PANE HEADER */
+  .pane-header { margin-bottom: 20px; }
+  .pane-name-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .pane-name {
+    font-weight: 900;
+    font-size: 26px;
+    letter-spacing: -0.5px;
+  }
+  .edit-name-btn {
+    background: none; border: none; cursor: pointer;
+    font-size: 14px; color: #888; padding: 0;
+  }
+  .edit-name-btn:hover { color: #1a1a1a; }
+  .name-input {
+    font-family: 'Roboto', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border: 2px solid #1a1a1a;
+    background: #fafafa;
+    outline: none;
+    width: 160px;
+  }
+  .pane-sub {
+    font-size: 11px;
+    color: #888;
+    letter-spacing: 3px;
+  }
+
+  /* STATS */
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    border: 2px solid #1a1a1a;
+    margin-bottom: 20px;
+  }
+  .stat-cell {
+    padding: 10px 12px;
+    border-right: 2px solid #1a1a1a;
+  }
+  .stat-cell:last-child { border-right: none; }
+  .stat-cell.goal-hit { background: #1a1a1a; }
+  .stat-cell.goal-hit .stat-label { color: #f5f0e8; }
+  .stat-cell.goal-hit .stat-val { color: #f5f0e8; }
+  .stat-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: #888;
+    margin-bottom: 3px;
+  }
+  .stat-val {
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  /* PROGRESS */
+  .progress-wrap { margin-bottom: 20px; }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    font-size: 12px;
+    letter-spacing: 2px;
+  }
+  .progress-meta .pct { font-weight: 700; }
+  .progress-track {
+    height: 16px;
+    background: #d0cfc7;
+    border: 2px solid #1a1a1a;
+    position: relative;
+  }
+  .progress-mine {
+    position: absolute; left: 0; top: 0; height: 100%;
+    background: #1a1a1a;
+    transition: width 0.4s;
+  }
+  .progress-friend {
+    position: absolute; top: 0; height: 100%;
+    background: #888;
+    transition: width 0.4s;
+  }
+  .progress-legend {
+    display: flex;
+    gap: 16px;
+    margin-top: 5px;
+    font-size: 11px;
+  }
+
+  /* MONTHS */
+  .months-wrap { flex: 1; }
+  .no-months { font-size: 14px; color: #888; margin: 20px 0; }
+
+  .month-section { border-top: 2px solid #1a1a1a; }
+  .month-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    cursor: pointer;
+    user-select: none;
+  }
+  .month-title { font-size: 16px; font-weight: 700; letter-spacing: 1px; }
+  .month-total { font-size: 14px; font-weight: 700; }
+  .month-body { padding-bottom: 12px; display: none; }
+  .month-body.open { display: block; }
+
+  .no-entries { font-size: 14px; color: #888; margin: 4px 0 10px; }
+
+  /* ENTRY ROW */
+  .entry-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto auto;
+    gap: 6px;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid #e0e0e0;
+    font-size: 14px;
+  }
+  .entry-client { font-weight: 600; }
+  .entry-work { color: #555; }
+  .entry-amount { font-weight: 700; text-align: right; }
+
+  /* ADD ENTRY FORM */
+  .add-entry-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 90px auto;
+    gap: 6px;
+    margin-top: 10px;
+    align-items: center;
+  }
+
+  /* INPUT */
+  input[type="text"], input[type="number"], select {
+    font-family: 'Roboto', sans-serif;
+    font-size: 14px;
+    padding: 6px 8px;
+    border: 2px solid #1a1a1a;
+    background: #fafafa;
+    outline: none;
+    width: 100%;
+  }
+  input:focus, select:focus { outline: 2px solid #1a1a1a; outline-offset: 1px; }
+
+  /* ADD MONTH BAR */
+  .add-month-bar {
+    margin-top: 16px;
+    border-top: 2px solid #1a1a1a;
+    padding-top: 14px;
+  }
+
+  /* MODAL OVERLAY */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    justify-content: center;
+    align-items: center;
+    z-index: 999;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: #f5f0e8;
+    border: 3px solid #1a1a1a;
+    padding: 28px;
+    min-width: 300px;
+  }
+  .modal-title { font-weight: 700; font-size: 17px; margin-bottom: 16px; }
+  .modal-row { display: flex; gap: 8px; margin-bottom: 16px; align-items: center; }
+  .modal-row select { width: auto; }
+  .modal-row input[type="number"] { width: 80px; }
+  .modal-actions { display: flex; gap: 8px; }
+  .modal-body { font-size: 14px; margin-bottom: 20px; color: #333; line-height: 1.6; }
+  .modal-textarea {
+    font-family: 'Roboto', sans-serif;
+    font-size: 12px;
+    padding: 8px;
+    border: 2px solid #1a1a1a;
+    background: #fafafa;
+    outline: none;
+    width: 100%;
+    height: 120px;
+    resize: vertical;
+    margin-bottom: 12px;
+  }
+
+  /* FOOTER NOTE */
+  #footer-note {
+    text-align: center;
+    font-size: 11px;
+    color: #aaa;
+    letter-spacing: 2px;
+    margin-top: 20px;
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div>
+    <h1>LEDGER</h1>
+    <div class="subtitle">FREELANCE SAVINGS TRACKER</div>
+  </div>
+  <div>
+    <div id="target-display" onclick="startEditTarget()">
+      <div class="label">JOINT TARGET</div>
+      <div class="value" id="target-val">₹1,00,000 <span>✎</span></div>
+    </div>
+    <div id="target-edit">
+      <input type="number" id="target-input" placeholder="Target ₹" onkeydown="if(event.key==='Enter') saveTarget()">
+      <button class="btn inv" onclick="saveTarget()">SET</button>
+      <button class="btn ghost" onclick="cancelEditTarget()">✕</button>
+    </div>
+  </div>
+</div>
+
+<!-- SYNC BAR -->
+<div id="syncbar">
+  <span>● DATA SAVED LOCALLY — use Export / Import to sync with your friend</span>
+  <div class="sync-actions">
+    <button class="syncbtn" onclick="openExportModal()">EXPORT JSON</button>
+    <button class="syncbtn" onclick="openImportModal()">IMPORT JSON</button>
+  </div>
+</div>
+
+<!-- MAIN GRID -->
+<div id="main">
+  <!-- PANE A -->
+  <div class="pane pane-a" id="pane-A">
+    <div class="pane-header">
+      <div class="pane-name-row">
+        <span class="pane-name" id="name-A">Aritra</span>
+        <button class="edit-name-btn" onclick="startEditName('A')" title="Edit name">✎</button>
+        <input class="name-input" id="name-input-A" style="display:none"
+          onkeydown="if(event.key==='Enter') saveName('A'); if(event.key==='Escape') cancelEditName('A')">
+        <button class="btn sm" id="name-save-A" style="display:none" onclick="saveName('A')">✓</button>
+      </div>
+      <div class="pane-sub">FREELANCE SAVINGS LEDGER</div>
+    </div>
+
+    <div class="stats" id="stats-A">
+      <div class="stat-cell" id="stat-mine-A">
+        <div class="stat-label">MY TOTAL</div>
+        <div class="stat-val" id="stat-mine-val-A">₹0</div>
+      </div>
+      <div class="stat-cell" id="stat-combined-A">
+        <div class="stat-label">COMBINED</div>
+        <div class="stat-val" id="stat-combined-val-A">₹0</div>
+      </div>
+      <div class="stat-cell" id="stat-left-A">
+        <div class="stat-label">LEFT</div>
+        <div class="stat-val" id="stat-left-val-A">₹1,00,000</div>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span id="target-label-A" style="color:#888">TARGET: ₹1,00,000</span>
+        <span class="pct" id="pct-A">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-mine" id="bar-mine-A" style="width:0%"></div>
+        <div class="progress-friend" id="bar-friend-A" style="left:0%;width:0%"></div>
+      </div>
+      <div class="progress-legend">
+        <span id="legend-mine-A">■ Aritra: ₹0</span>
+        <span style="color:#888" id="legend-friend-A">■ Friend: ₹0</span>
+      </div>
+    </div>
+
+    <div class="months-wrap" id="months-A">
+      <div class="no-months" id="no-months-A">No months yet. Add one below.</div>
+    </div>
+
+    <div class="add-month-bar">
+      <button class="btn full" onclick="openAddMonthModal('A')">+ ADD MONTH</button>
+    </div>
+  </div>
+
+  <!-- PANE B -->
+  <div class="pane pane-b" id="pane-B">
+    <div class="pane-header">
+      <div class="pane-name-row">
+        <span class="pane-name" id="name-B">Friend</span>
+        <button class="edit-name-btn" onclick="startEditName('B')" title="Edit name">✎</button>
+        <input class="name-input" id="name-input-B" style="display:none"
+          onkeydown="if(event.key==='Enter') saveName('B'); if(event.key==='Escape') cancelEditName('B')">
+        <button class="btn sm" id="name-save-B" style="display:none" onclick="saveName('B')">✓</button>
+      </div>
+      <div class="pane-sub">FREELANCE SAVINGS LEDGER</div>
+    </div>
+
+    <div class="stats" id="stats-B">
+      <div class="stat-cell" id="stat-mine-B">
+        <div class="stat-label">MY TOTAL</div>
+        <div class="stat-val" id="stat-mine-val-B">₹0</div>
+      </div>
+      <div class="stat-cell" id="stat-combined-B">
+        <div class="stat-label">COMBINED</div>
+        <div class="stat-val" id="stat-combined-val-B">₹0</div>
+      </div>
+      <div class="stat-cell" id="stat-left-B">
+        <div class="stat-label">LEFT</div>
+        <div class="stat-val" id="stat-left-val-B">₹1,00,000</div>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span id="target-label-B" style="color:#888">TARGET: ₹1,00,000</span>
+        <span class="pct" id="pct-B">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-mine" id="bar-mine-B" style="width:0%"></div>
+        <div class="progress-friend" id="bar-friend-B" style="left:0%;width:0%"></div>
+      </div>
+      <div class="progress-legend">
+        <span id="legend-mine-B">■ Friend: ₹0</span>
+        <span style="color:#888" id="legend-friend-B">■ Aritra: ₹0</span>
+      </div>
+    </div>
+
+    <div class="months-wrap" id="months-B">
+      <div class="no-months" id="no-months-B">No months yet. Add one below.</div>
+    </div>
+
+    <div class="add-month-bar">
+      <button class="btn full" onclick="openAddMonthModal('B')">+ ADD MONTH</button>
+    </div>
+  </div>
+</div>
+
+<div id="footer-note">Save this HTML file locally — your data persists in your browser. Use Export / Import to sync with your friend.</div>
+
+<!-- ADD MONTH MODAL -->
+<div class="modal-overlay" id="modal-addmonth">
+  <div class="modal-box">
+    <div class="modal-title">ADD MONTH</div>
+    <div class="modal-row">
+      <select id="modal-month-select">
+        <option value="01">Jan</option><option value="02">Feb</option>
+        <option value="03">Mar</option><option value="04">Apr</option>
+        <option value="05">May</option><option value="06">Jun</option>
+        <option value="07">Jul</option><option value="08">Aug</option>
+        <option value="09">Sep</option><option value="10">Oct</option>
+        <option value="11">Nov</option><option value="12">Dec</option>
+      </select>
+      <input type="number" id="modal-year-input" placeholder="Year" style="width:80px">
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="confirmAddMonth()">ADD</button>
+      <button class="btn inv" onclick="closeModal('modal-addmonth')">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXPORT MODAL -->
+<div class="modal-overlay" id="modal-export">
+  <div class="modal-box" style="min-width:400px">
+    <div class="modal-title">EXPORT DATA</div>
+    <div class="modal-body">Copy this JSON and send it to your friend. They can paste it using Import.</div>
+    <textarea class="modal-textarea" id="export-textarea" readonly onclick="this.select()"></textarea>
+    <div class="modal-actions">
+      <button class="btn" onclick="copyExport()">COPY</button>
+      <button class="btn inv" onclick="closeModal('modal-export')">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORT MODAL -->
+<div class="modal-overlay" id="modal-import">
+  <div class="modal-box" style="min-width:400px">
+    <div class="modal-title">IMPORT DATA</div>
+    <div class="modal-body">Paste the JSON from your friend. This will merge their entries into your ledger without overwriting yours.</div>
+    <textarea class="modal-textarea" id="import-textarea" placeholder="Paste JSON here..."></textarea>
+    <div class="modal-actions">
+      <button class="btn" onclick="confirmImport()">IMPORT</button>
+      <button class="btn inv" onclick="closeModal('modal-import')">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'cliffsy-ledger-v1';
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const YEAR = new Date().getFullYear();
+
+let state = {
+  target: 100000,
+  users: {
+    A: { name: 'Aritra', entries: {} },
+    B: { name: 'Friend', entries: {} }
+  }
+};
+
+let addMonthTarget = 'A';
+
+// ── PERSISTENCE ──────────────────────────────────────────────────────────────
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) state = JSON.parse(raw);
+  } catch(e) {}
+}
+
+// ── FORMAT ───────────────────────────────────────────────────────────────────
+
+function fmt(n) {
+  return '₹' + Number(n || 0).toLocaleString('en-IN');
+}
+
+function totalFor(uid) {
+  return Object.values(state.users[uid].entries)
+    .flat().reduce((s, e) => s + (Number(e.amount) || 0), 0);
+}
+
+function genId() {
+  return Math.random().toString(36).slice(2, 9);
+}
+
+// ── RENDER ───────────────────────────────────────────────────────────────────
+
+function render() {
+  ['A', 'B'].forEach(uid => renderPane(uid));
+}
+
+function renderPane(uid) {
+  const other = uid === 'A' ? 'B' : 'A';
+  const user = state.users[uid];
+  const myTotal = totalFor(uid);
+  const otherTotal = totalFor(other);
+  const combined = myTotal + otherTotal;
+  const target = state.target;
+  const left = Math.max(0, target - combined);
+  const pct = Math.min(100, Math.round((combined / target) * 100));
+  const myPct = Math.min(100, Math.round((myTotal / target) * 100));
+  const friendPct = Math.min(100 - myPct, pct - myPct);
+
+  // name
+  document.getElementById('name-' + uid).textContent = user.name;
+
+  // stats
+  document.getElementById('stat-mine-val-' + uid).textContent = fmt(myTotal);
+  document.getElementById('stat-combined-val-' + uid).textContent = fmt(combined);
+  document.getElementById('stat-left-val-' + uid).textContent = fmt(left);
+  const leftCell = document.getElementById('stat-left-' + uid);
+  if (left === 0) {
+    leftCell.classList.add('goal-hit');
+  } else {
+    leftCell.classList.remove('goal-hit');
+  }
+
+  // progress
+  document.getElementById('target-label-' + uid).textContent = 'TARGET: ' + fmt(target);
+  document.getElementById('pct-' + uid).textContent = pct + '%';
+  document.getElementById('bar-mine-' + uid).style.width = myPct + '%';
+  document.getElementById('bar-friend-' + uid).style.left = myPct + '%';
+  document.getElementById('bar-friend-' + uid).style.width = friendPct + '%';
+  document.getElementById('legend-mine-' + uid).textContent = '■ ' + user.name + ': ' + fmt(myTotal);
+  document.getElementById('legend-friend-' + uid).textContent = '■ ' + state.users[other].name + ': ' + fmt(otherTotal);
+
+  // target top bar
+  document.getElementById('target-val').innerHTML = fmt(state.target) + ' <span>✎</span>';
+
+  // months
+  renderMonths(uid);
+}
+
+function renderMonths(uid) {
+  const wrap = document.getElementById('months-' + uid);
+  const entries = state.users[uid].entries;
+  const monthKeys = Object.keys(entries).sort((a, b) => {
+    const [ma, ya] = a.split('-'); const [mb, yb] = b.split('-');
+    return ya !== yb ? Number(yb) - Number(ya) : Number(mb) - Number(ma);
+  });
+
+  // remove old month sections (keep no-months div)
+  wrap.querySelectorAll('.month-section').forEach(el => el.remove());
+  const noMonths = document.getElementById('no-months-' + uid);
+  noMonths.style.display = monthKeys.length === 0 ? '' : 'none';
+
+  monthKeys.forEach(mk => {
+    const [mm, yy] = mk.split('-');
+    const list = entries[mk] || [];
+    const monthTotal = list.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+    const sec = document.createElement('div');
+    sec.className = 'month-section';
+    sec.id = 'msec-' + uid + '-' + mk;
+
+    const header = document.createElement('div');
+    header.className = 'month-header';
+    header.innerHTML = `
+      <span class="month-title">${MONTHS[parseInt(mm)-1].toUpperCase()} ${yy}</span>
+      <span class="month-total">${fmt(monthTotal)} <span class="arrow">▼</span></span>
+    `;
+
+    const body = document.createElement('div');
+    body.className = 'month-body';
+    body.id = 'mbody-' + uid + '-' + mk;
+
+    // entries
+    if (list.length === 0) {
+      body.innerHTML = '<div class="no-entries">No entries yet.</div>';
+    } else {
+      list.forEach(e => {
+        const row = document.createElement('div');
+        row.className = 'entry-row';
+        row.innerHTML = `
+          <span class="entry-client">${esc(e.client)}</span>
+          <span class="entry-work">${esc(e.work)}</span>
+          <span class="entry-amount">${fmt(e.amount)}</span>
+          <button class="btn-del" onclick="deleteEntry('${uid}','${mk}','${e.id}')">×</button>
+        `;
+        body.appendChild(row);
+      });
+    }
+
+    // add entry form
+    const form = document.createElement('div');
+    form.className = 'add-entry-grid';
+    form.innerHTML = `
+      <input type="text" placeholder="Client name" id="fc-${uid}-${mk}">
+      <input type="text" placeholder="Type of work" id="fw-${uid}-${mk}">
+      <input type="number" placeholder="₹ Amount" id="fa-${uid}-${mk}">
+      <button class="btn" onclick="addEntry('${uid}','${mk}')">ADD</button>
+    `;
+    body.appendChild(form);
+
+    // toggle
+    header.addEventListener('click', () => {
+      const isOpen = body.classList.toggle('open');
+      header.querySelector('.arrow').textContent = isOpen ? '▲' : '▼';
+    });
+
+    sec.appendChild(header);
+    sec.appendChild(body);
+    wrap.appendChild(sec);
+  });
+}
+
+function esc(str) {
+  const d = document.createElement('div');
+  d.appendChild(document.createTextNode(str || ''));
+  return d.innerHTML;
+}
+
+// ── ACTIONS ──────────────────────────────────────────────────────────────────
+
+function addEntry(uid, mk) {
+  const client = document.getElementById('fc-' + uid + '-' + mk).value.trim();
+  const work   = document.getElementById('fw-' + uid + '-' + mk).value.trim();
+  const amount = Number(document.getElementById('fa-' + uid + '-' + mk).value);
+  if (!client || !amount) return;
+  if (!state.users[uid].entries[mk]) state.users[uid].entries[mk] = [];
+  state.users[uid].entries[mk].push({ id: genId(), client, work, amount });
+  save();
+  renderMonths(uid);
+  renderPane(uid);
+  renderPane(uid === 'A' ? 'B' : 'A');
+}
+
+function deleteEntry(uid, mk, id) {
+  state.users[uid].entries[mk] = (state.users[uid].entries[mk] || []).filter(e => e.id !== id);
+  save();
+  renderMonths(uid);
+  renderPane(uid);
+  renderPane(uid === 'A' ? 'B' : 'A');
+}
+
+// ── TARGET ───────────────────────────────────────────────────────────────────
+
+function startEditTarget() {
+  document.getElementById('target-display').style.display = 'none';
+  document.getElementById('target-edit').style.display = 'flex';
+  document.getElementById('target-input').value = state.target;
+  document.getElementById('target-input').focus();
+}
+function saveTarget() {
+  const n = Number(document.getElementById('target-input').value);
+  if (n > 0) { state.target = n; save(); render(); }
+  cancelEditTarget();
+}
+function cancelEditTarget() {
+  document.getElementById('target-display').style.display = '';
+  document.getElementById('target-edit').style.display = 'none';
+}
+
+// ── NAME ─────────────────────────────────────────────────────────────────────
+
+function startEditName(uid) {
+  document.getElementById('name-' + uid).style.display = 'none';
+  document.querySelector(`[onclick="startEditName('${uid}')"]`).style.display = 'none';
+  const inp = document.getElementById('name-input-' + uid);
+  inp.value = state.users[uid].name;
+  inp.style.display = '';
+  document.getElementById('name-save-' + uid).style.display = '';
+  inp.focus();
+}
+function saveName(uid) {
+  const val = document.getElementById('name-input-' + uid).value.trim();
+  if (val) { state.users[uid].name = val; save(); }
+  cancelEditName(uid);
+  render();
+}
+function cancelEditName(uid) {
+  document.getElementById('name-' + uid).style.display = '';
+  document.querySelector(`[onclick="startEditName('${uid}')"]`).style.display = '';
+  document.getElementById('name-input-' + uid).style.display = 'none';
+  document.getElementById('name-save-' + uid).style.display = 'none';
+}
+
+// ── ADD MONTH MODAL ───────────────────────────────────────────────────────────
+
+function openAddMonthModal(uid) {
+  addMonthTarget = uid;
+  document.getElementById('modal-month-select').value = String(new Date().getMonth() + 1).padStart(2, '0');
+  document.getElementById('modal-year-input').value = YEAR;
+  document.getElementById('modal-addmonth').classList.add('open');
+}
+function confirmAddMonth() {
+  const mo = document.getElementById('modal-month-select').value;
+  const yr = document.getElementById('modal-year-input').value || YEAR;
+  const key = mo + '-' + yr;
+  if (!state.users[addMonthTarget].entries[key]) {
+    state.users[addMonthTarget].entries[key] = [];
+  }
+  save();
+  renderMonths(addMonthTarget);
+  closeModal('modal-addmonth');
+}
+
+// ── EXPORT / IMPORT ───────────────────────────────────────────────────────────
+
+function openExportModal() {
+  document.getElementById('export-textarea').value = JSON.stringify(state, null, 2);
+  document.getElementById('modal-export').classList.add('open');
+}
+function copyExport() {
+  const ta = document.getElementById('export-textarea');
+  ta.select();
+  document.execCommand('copy');
+  // brief feedback
+  const btn = document.querySelector('#modal-export .btn');
+  const orig = btn.textContent;
+  btn.textContent = 'COPIED!';
+  setTimeout(() => btn.textContent = orig, 1500);
+}
+function openImportModal() {
+  document.getElementById('import-textarea').value = '';
+  document.getElementById('modal-import').classList.add('open');
+}
+function confirmImport() {
+  try {
+    const incoming = JSON.parse(document.getElementById('import-textarea').value);
+    // Merge: take incoming entries for each user, add any that don't exist by id
+    ['A', 'B'].forEach(uid => {
+      if (!incoming.users || !incoming.users[uid]) return;
+      const incomingEntries = incoming.users[uid].entries || {};
+      Object.keys(incomingEntries).forEach(mk => {
+        if (!state.users[uid].entries[mk]) state.users[uid].entries[mk] = [];
+        const existingIds = new Set(state.users[uid].entries[mk].map(e => e.id));
+        incomingEntries[mk].forEach(e => {
+          if (!existingIds.has(e.id)) state.users[uid].entries[mk].push(e);
+        });
+      });
+      // update name if different
+      if (incoming.users[uid].name) state.users[uid].name = incoming.users[uid].name;
+    });
+    // update target if present
+    if (incoming.target) state.target = incoming.target;
+    save();
+    render();
+    closeModal('modal-import');
+  } catch(e) {
+    alert('Invalid JSON. Please paste the correct exported data.');
+  }
+}
+
+// ── MODAL CLOSE ───────────────────────────────────────────────────────────────
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+// close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', function(e) {
+    if (e.target === this) closeModal(this.id);
+  });
+});
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+
+load();
+render();
+</script>
+</body>
+</html>
